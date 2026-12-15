@@ -47,22 +47,22 @@
         </div>
         <div class="step-line"></div>
         <div class="step-indicator" data-step="4">
-          <div class="step-dot"><span>4</span></div>
+          <div class="step-dot step-dot-icon"><span>📷</span></div>
           <div class="step-label">Wardrobe</div>
         </div>
         <div class="step-line"></div>
         <div class="step-indicator" data-step="5">
-          <div class="step-dot"><span>5</span></div>
+          <div class="step-dot step-dot-icon"><span>⭐</span></div>
           <div class="step-label">Outfits</div>
         </div>
         <div class="step-line"></div>
         <div class="step-indicator" data-step="6">
-          <div class="step-dot"><span>6</span></div>
+          <div class="step-dot step-dot-icon"><span>✏️</span></div>
           <div class="step-label">Report</div>
         </div>
         <div class="step-line"></div>
         <div class="step-indicator" data-step="7">
-          <div class="step-dot"><span>7</span></div>
+          <div class="step-dot step-dot-icon"><span>😊</span></div>
           <div class="step-label">Feedback</div>
         </div>
       </div>
@@ -274,10 +274,33 @@
           </div>
         </div>
 
+        <!-- Quick survey shown after guide loads -->
+        <div id="guide-survey" style="display:none;">
+          <div class="guide-survey-card">
+            <h3 class="guide-survey-title">How helpful is this packing guide for your trip?</h3>
+            <div class="guide-survey-stars" id="guide-survey-stars"></div>
+            <div class="guide-survey-labels">
+              <span>Not helpful at all</span>
+              <span>Extremely helpful</span>
+            </div>
+            <textarea id="guide-survey-comment" class="guide-survey-comment" placeholder="Any additional comments? (optional)"></textarea>
+            <button class="btn-sm btn-outline" id="guide-survey-submit" onclick="app.submitGuideSurvey()">Submit Feedback</button>
+            <p id="guide-survey-thanks" style="display:none;" class="guide-survey-thanks">Thank you for your feedback! 🙏</p>
+          </div>
+
+          <div class="guide-cta-card">
+            <div class="guide-cta-icon">👗</div>
+            <div class="guide-cta-body">
+              <p class="guide-cta-text">If you found this guide helpful and want <strong>personalized outfit recommendations</strong> based on your activities and events, tap <strong>Upload Photos</strong> to snap or upload your clothing items. You'll get trend-informed styling, a full event-by-event outfit plan, and a print option.</p>
+              <p class="guide-cta-alt">Not ready to upload? Use <strong>Print / Save Guide</strong> to keep your packing list and finish here.</p>
+            </div>
+          </div>
+        </div>
+
         <div class="btn-row">
           <button class="btn-secondary" onclick="app.goToStep(2)">← Back</button>
           <button class="btn-outline" onclick="app.printPackingGuide()">🖨️ Print / Save Guide</button>
-          <button class="btn-primary" onclick="app.goToStep(4)">Upload Your Items →</button>
+          <button class="btn-primary" onclick="app.goToStep(4)">📷 Upload Photos →</button>
         </div>
       </div>
     </section>
