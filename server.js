@@ -92,14 +92,28 @@ app.post('/api/packing-guide', async (req, res) => {
     const activeLocations = isMultiLocation
       ? tripParams.locations.filter(l => l.destination && l.startDate && l.endDate)
       : null;
+    const isMulti = isMultiLocation && activeLocations.length > 1;
 
-    const locationContext = isMultiLocation && activeLocations.length > 1
+    const locationContext = isMulti
       ? `This is a multi-location trip with ${activeLocations.length} stops:\n${activeLocations.map((l, i) => `  Stop ${i + 1}: ${l.destination} (${l.startDate} to ${l.endDate})`).join('\n')}`
       : `- Destination: ${tripParams.destination}
 - Duration: ${tripParams.duration} days
 ${tripParams.startDate && tripParams.endDate ? `- Travel dates: ${tripParams.startDate} to ${tripParams.endDate}` : ''}`;
 
-    const multiLocationJsonFields = isMultiLocation && activeLocations.length > 1 ? `
+    const tripContext = `Trip details:
+${locationContext}
+- Season: ${tripParams.season}
+- Interests/Activities: ${tripParams.interests.join(', ')}
+- Laundromat access: ${tripParams.hasLaundromat ? 'Yes' : 'No'}
+${tripParams.accommodation ? `- Accommodation: ${tripParams.accommodation}` : ''}
+${tripParams.transportMode ? `- Transportation: ${tripParams.transportMode}` : ''}
+${tripParams.transportDetails?.airport ? `- Departure airport: ${tripParams.transportDetails.airport}` : ''}
+${tripParams.transportDetails?.station ? `- Departure station: ${tripParams.transportDetails.station}` : ''}
+${tripParams.transportDetails?.departureCity ? `- Departing from: ${tripParams.transportDetails.departureCity}` : ''}
+${tripParams.transportDetails?.departureTime ? `- Departure time: ${tripParams.transportDetails.departureTime}` : ''}`;
+
+    // ── Prompt A: destination intelligence (Sonnet) ──────────────────────────
+    const destJsonFields = isMulti ? `
   "locationGuides": [
     {
       "destination": "location name",
@@ -121,102 +135,88 @@ ${tripParams.startDate && tripParams.endDate ? `- Travel dates: ${tripParams.sta
         "restaurants": ["2-3 restaurant or cuisine recommendations"]
       }
     }
-  ],` : `
-  "climate": "climate type name (e.g. 'Mediterranean', 'Tropical', 'Temperate')",
-  "climateIcon": "single weather emoji representing the climate",
-  "climateSummary": "2-3 sentence description of weather conditions they can expect",
+  ],
+  "travelLogistics": { "icon": "✈️/🚆/🚗", "title": "...", "summary": "...", "tips": [] }` : `
+  "climate": "climate type name",
+  "climateIcon": "single weather emoji",
+  "climateSummary": "2-3 sentence description",
   "tempRange": "expected temperature range (e.g. '72-88°F / 22-31°C')",
-  "precipitation": "precipitation expectation (e.g. 'Low chance of rain')",
-  "humidity": "humidity level (e.g. 'Moderate humidity')",
-  "weatherForecast": "2-3 sentence specific weather assessment for the exact travel dates based on historical data and seasonal patterns",
+  "precipitation": "precipitation expectation",
+  "humidity": "humidity level",
+  "weatherForecast": "2-3 sentence specific weather assessment for the exact travel dates",
   "cultureTitle": "short culture heading (e.g. 'Spanish Culture & Customs')",
   "cultureSummary": "2-3 sentence overview of local culture relevant to travelers",
   "cultureNotes": ["array of 4-6 specific cultural tips relevant to packing and behavior"],
   "localRecommendations": {
-    "grocery": ["2-3 grocery store chains or market types common in or near the destination, with a brief note on what to find there"],
-    "pharmacy": ["2-3 pharmacy chains or drugstore types common in the destination area"],
-    "clothing": ["2-3 clothing store recommendations relevant to the trip style, activities, and destination"],
-    "restaurants": ["3-4 restaurant or cuisine recommendations popular at the destination, mentioning cuisine type and what to try"]
-  },`;
+    "grocery": ["2-3 grocery store recommendations with a brief note"],
+    "pharmacy": ["2-3 pharmacy recommendations"],
+    "clothing": ["2-3 clothing store recommendations"],
+    "restaurants": ["3-4 restaurant or cuisine recommendations"]
+  },
+  "travelLogistics": { "icon": "✈️/🚆/🚗", "title": "...", "summary": "...", "tips": [] }`;
 
-    const prompt = `You are a professional travel packing consultant and climate expert.
+    const destPrompt = `${tripContext}
 
-Trip details:
-${locationContext}
-- Season: ${tripParams.season}
-- Interests/Activities: ${tripParams.interests.join(', ')}
-- Laundromat access: ${tripParams.hasLaundromat ? 'Yes' : 'No'}
-${tripParams.accommodation ? `- Accommodation: ${tripParams.accommodation}` : ''}
-${tripParams.transportMode ? `- Transportation: ${tripParams.transportMode}` : ''}
-${tripParams.transportDetails?.airport ? `- Departure airport: ${tripParams.transportDetails.airport}` : ''}
-${tripParams.transportDetails?.station ? `- Departure station: ${tripParams.transportDetails.station}` : ''}
-${tripParams.transportDetails?.departureCity ? `- Departing from: ${tripParams.transportDetails.departureCity}` : ''}
-${tripParams.transportDetails?.departureTime ? `- Departure time: ${tripParams.transportDetails.departureTime}` : ''}
+${isMulti
+  ? 'For each stop provide separate climate, weather forecast, culture notes, and local recommendations.'
+  : 'Determine the expected climate and weather for those exact dates. Provide cultural information relevant to packing and travel.'}
+
+If transportation mode is provided include travel logistics advice:
+- FLYING: TSA wait time estimates, recommended arrival time, airport-specific tips.
+- TRAIN: Amtrak check-in recommendations, recommended arrival time, station tips.
+- DRIVING: Expected traffic, estimated drive time, best departure window.
+
+Return ONLY a JSON object with these fields:
+{${destJsonFields}
+}`;
+
+    // ── Prompt B: per-traveler packing guides (Haiku) ────────────────────────
+    const travelerPrompt = `${tripContext}
 
 Travelers:
 ${travelerDescriptions}
 
-${isMultiLocation && activeLocations.length > 1
-  ? `For each stop in this multi-location trip, provide a separate climate analysis, weather forecast, culture notes, and local recommendations tailored to that specific destination and date range. Then provide combined traveler packing guides that account for all locations — packing for the full trip considering all climates and activities.`
-  : `Based on the destination, season, and specific travel dates (if provided), determine the expected climate and provide a weather assessment for those exact dates. Also provide cultural information relevant to packing and travel (dress codes, customs, etiquette, local norms).`
-}
+For each traveler provide a personalized packing guide. For pets recommend travel supplies instead of clothing.
+Each traveler lists their bags. Per-bag packing guidelines:
+- Carry-on: medications, travel-size toiletries, electronics, charger, valuables, documents, change of clothes, snacks
+- Small/Medium checked: main clothing, shoes, full-size toiletries, accessories
+- Large/Extra Large: bulkier clothing, outerwear, extra shoes, activity gear
 
-If transportation mode is provided, include travel logistics advice:
-- For FLYING: Based on the departure airport and time, provide TSA security wait time estimates (typical and peak), recommend what time to arrive at the airport, and note any airport-specific tips (terminal info, pre-check availability). Consider time of day, day of week, and season for wait time estimates.
-- For TRAIN: Based on the departure station and time, provide Amtrak check-in recommendations, luggage check-in timing, recommend what time to arrive at the station, and note any station-specific tips.
-- For DRIVING: Based on the departure city, destination, and departure time, provide expected traffic conditions, estimated drive time, and recommend the best departure window to avoid congestion.
-
-Then for each traveler, provide a personalized packing guide. For pets, recommend travel supplies instead of clothing.
-
-Each traveler lists their specific bags (e.g. "Carry-on + Medium"). For each bag they are bringing, provide a recommended packing list. Follow these general bag guidelines:
-- Carry-on: medications, travel-size toiletries, electronics, phone charger, valuables, documents, a change of clothes, snacks
-- Small / Medium checked bag: main clothing items, shoes, full-size toiletries, accessories
-- Large / Extra Large checked bag: bulkier clothing, outerwear, extra shoes, gear for activities
-
-Return a JSON object with exactly these fields:
-{${multiLocationJsonFields}
-  "travelLogistics": {
-    "icon": "emoji for mode of transport (✈️, 🚆, or 🚗)",
-    "title": "heading like 'Flying from LAX' or 'Driving from Los Angeles'",
-    "summary": "2-3 sentence overview with specific arrival time recommendation and wait time estimate",
-    "tips": ["array of 3-5 specific logistics tips"]
-  },
+Return ONLY a JSON object with this field:
+{
   "travelerGuides": [
     {
-      "travelerLabel": "traveler label from the list above",
-      "bagGuides": [
-        {
-          "bagName": "bag name exactly as provided (e.g. 'Carry-on', 'Medium')",
-          "items": ["array of 6-12 specific items to pack in this bag, tailored to bag type, traveler, destination, and activities"]
-        }
-      ],
-      "clothingEssentials": ["array of 6-10 clothing items to pack overall, gender-appropriate and activity-specific"],
-      "travelEssentials": ["array of 4-6 travel/tech/document/bag essentials (passport, phone charger, power bank, reusable bag, etc.)"],
-      "toiletryEssentials": ["array of 4-6 toiletry and personal care essentials appropriate for the destination and accommodation"],
-      "recommended": ["array of 4-6 recommended but optional items"],
-      "tips": ["array of 3-4 personalized packing tips"]
+      "travelerLabel": "label from travelers list",
+      "bagGuides": [{ "bagName": "exact bag name", "items": ["6-12 items for this bag"] }],
+      "clothingEssentials": ["6-10 gender-appropriate clothing items"],
+      "travelEssentials": ["4-6 travel/tech/document essentials"],
+      "toiletryEssentials": ["4-6 toiletry essentials"],
+      "recommended": ["4-6 optional recommended items"],
+      "tips": ["3-4 personalized packing tips"]
     }
   ]
-}
-Return only valid JSON, no other text.`;
+}`;
 
-    const message = await client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 4096,
-      system: [
-        {
-          type: 'text',
-          text: 'You are a professional travel packing consultant and climate expert. You return only valid JSON as instructed.',
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
-      messages: [{ role: 'user', content: prompt }],
-    });
+    // Run both calls in parallel
+    const [destMsg, travelersMsg] = await Promise.all([
+      client.messages.create({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 2048,
+        system: [{ type: 'text', text: 'You are a travel packing consultant and climate expert. Return only valid JSON.', cache_control: { type: 'ephemeral' } }],
+        messages: [{ role: 'user', content: destPrompt }],
+      }),
+      client.messages.create({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 2048,
+        system: [{ type: 'text', text: 'You are a professional travel packing consultant. Return only valid JSON.', cache_control: { type: 'ephemeral' } }],
+        messages: [{ role: 'user', content: travelerPrompt }],
+      }),
+    ]);
 
-    const rawText = message.content[0].text;
-    const jsonText = extractJSON(rawText);
-    const result = JSON.parse(jsonText);
-    res.json(result);
+    const destResult = JSON.parse(extractJSON(destMsg.content[0].text));
+    const travelersResult = JSON.parse(extractJSON(travelersMsg.content[0].text));
+
+    res.json({ ...destResult, ...travelersResult });
   } catch (err) {
     console.error('packing-guide error:', err);
     res.status(500).json({ error: err.message });
