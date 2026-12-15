@@ -900,9 +900,58 @@ function renderPackingGuide(data) {
   }
 
   container.innerHTML = html;
+
+  // Show the survey and CTA once the guide has loaded
+  const survey = document.getElementById('guide-survey');
+  if (survey) {
+    survey.style.display = 'block';
+    renderGuideSurveyStars(0);
+  }
 }
 
-// ===== Print Packing Guide =====
+// ===== Packing Guide Survey =====
+let guideSurveyRating = 0;
+
+function renderGuideSurveyStars(selected) {
+  guideSurveyRating = selected;
+  const container = document.getElementById('guide-survey-stars');
+  if (!container) return;
+  container.innerHTML = [1, 2, 3, 4, 5].map(n => `
+    <button class="guide-star-btn ${n <= selected ? 'selected' : ''}" onclick="app.setGuideSurveyRating(${n})" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>
+  `).join('');
+}
+
+function setGuideSurveyRating(n) {
+  renderGuideSurveyStars(n);
+}
+
+function submitGuideSurvey() {
+  const comment = (document.getElementById('guide-survey-comment')?.value || '').trim();
+  const submitBtn = document.getElementById('guide-survey-submit');
+  const thanks = document.getElementById('guide-survey-thanks');
+
+  if (!guideSurveyRating) {
+    showToast('Please select a rating before submitting.', true);
+    return;
+  }
+
+  // Post to the existing feedback endpoint, reusing it for a mid-guide rating
+  fetch('/api/submit-feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ease: guideSurveyRating,
+      satisfaction: guideSurveyRating,
+      recommend: guideSurveyRating,
+      commentEase: comment,
+      commentSatisfaction: 'Packing Guide Quick Survey',
+      commentRecommend: state.tripParams.destination || '',
+    }),
+  }).catch(() => {}); // best-effort; don't block the UI on failure
+
+  if (submitBtn) submitBtn.style.display = 'none';
+  if (thanks) thanks.style.display = 'block';
+}
 function printPackingGuide() {
   const content = document.getElementById('packing-guide-content');
   if (!content || !content.innerHTML.trim() || content.querySelector('.empty-state')) {
@@ -1630,6 +1679,9 @@ function startOver() {
 
   document.getElementById('traveler-detail-sections').innerHTML = '';
   document.getElementById('packing-guide-content').innerHTML = `<div class="empty-state"><div class="empty-icon">🌤️</div><p>Your packing guide will appear here.</p></div>`;
+  const surveySec = document.getElementById('guide-survey');
+  if (surveySec) surveySec.style.display = 'none';
+  guideSurveyRating = 0;
   document.getElementById('wardrobe-tabs').innerHTML = '';
   document.getElementById('wardrobe-tab-content').innerHTML = '';
   document.getElementById('outfits-tabs').innerHTML = '';
@@ -1847,6 +1899,8 @@ const app = {
   switchOutfitsTab,
   setWardrobeChoice,
   submitFeedback,
+  setGuideSurveyRating,
+  submitGuideSurvey,
   setMultiLocation,
   updateLocation,
   syncDestinationToLocation1,

@@ -1817,3 +1817,120 @@ select:focus {
 @media (max-width: 560px) {
   .bag-guides-grid { grid-template-columns: 1fr; }
 }
+
+/* ===== Emoji Step Dots (steps 4-7) ===== */
+.step-dot-icon {
+  font-size: 1.1rem;
+  font-weight: normal;
+}
+.step-dot-icon span { line-height: 1; }
+/* Keep emoji visible in completed/active states */
+.step-indicator.active .step-dot-icon,
+.step-indicator.completed .step-dot-icon {
+  font-size: 1rem;
+}
+
+/* ===== Packing Guide Quick Survey ===== */
+.guide-survey-card {
+  background: white;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 22px;
+  margin: 24px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guide-survey-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0;
+}
+
+.guide-survey-stars {
+  display: flex;
+  gap: 8px;
+  margin: 2px 0;
+}
+
+.guide-star-btn {
+  background: none;
+  border: none;
+  font-size: 2rem;
+  cursor: pointer;
+  color: var(--border);
+  transition: color 0.15s, transform 0.15s;
+  padding: 0;
+  line-height: 1;
+}
+
+.guide-star-btn:hover,
+.guide-star-btn.selected { color: var(--warning); }
+.guide-star-btn:hover { transform: scale(1.15); }
+
+.guide-survey-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: -4px;
+}
+
+.guide-survey-comment {
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.guide-survey-comment:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(233,108,53,0.12); }
+
+.guide-survey-thanks {
+  font-size: 0.9rem;
+  color: var(--success);
+  font-weight: 600;
+  margin: 0;
+}
+
+/* ===== Packing Guide CTA Card ===== */
+.guide-cta-card {
+  display: flex;
+  gap: 16px;
+  background: linear-gradient(135deg, rgba(15,52,96,0.05) 0%, rgba(233,108,53,0.08) 100%);
+  border: 1.5px solid rgba(233,108,53,0.3);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin: 14px 0 4px;
+  align-items: flex-start;
+}
+
+.guide-cta-icon { font-size: 2rem; flex-shrink: 0; margin-top: 2px; }
+
+.guide-cta-body { flex: 1; }
+
+.guide-cta-text {
+  font-size: 0.92rem;
+  color: var(--text);
+  margin: 0 0 8px;
+  line-height: 1.55;
+}
+
+.guide-cta-alt {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+  .guide-cta-card { flex-direction: column; gap: 8px; }
+  .guide-cta-icon { font-size: 1.6rem; }
+}
