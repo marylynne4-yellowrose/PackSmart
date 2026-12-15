@@ -530,7 +530,7 @@ function setTransportMode(mode) {
     container.innerHTML = `
       <div class="form-grid">
         <div class="form-group">
-          <label for="departure-city">Departing From (City)</label>
+          <label for="departure-city">Departing From <span class="label-hint">(city, state, and country if applicable)</span></label>
           <input type="text" id="departure-city" placeholder="e.g. Los Angeles, CA"
             oninput="app.updateTransportDetail('departureCity', this.value)" />
         </div>

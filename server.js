@@ -197,17 +197,17 @@ Return ONLY a JSON object with this field:
   ]
 }`;
 
-    // Run both calls in parallel
+    // Run both calls in parallel — both on Haiku for maximum speed
     const [destMsg, travelersMsg] = await Promise.all([
       client.messages.create({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 2048,
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 1600,
         system: [{ type: 'text', text: 'You are a travel packing consultant and climate expert. Return only valid JSON.', cache_control: { type: 'ephemeral' } }],
         messages: [{ role: 'user', content: destPrompt }],
       }),
       client.messages.create({
         model: 'claude-haiku-4-5-20251001',
-        max_tokens: 2048,
+        max_tokens: 1600,
         system: [{ type: 'text', text: 'You are a professional travel packing consultant. Return only valid JSON.', cache_control: { type: 'ephemeral' } }],
         messages: [{ role: 'user', content: travelerPrompt }],
       }),
