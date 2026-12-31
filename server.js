@@ -198,23 +198,30 @@ Return ONLY a JSON object with this field:
 }`;
 
     // Run both calls in parallel — both on Haiku for maximum speed
+    const destMaxTokens = isMulti ? 2800 : 2048;
     const [destMsg, travelersMsg] = await Promise.all([
       client.messages.create({
         model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1600,
+        max_tokens: destMaxTokens,
         system: [{ type: 'text', text: 'You are a travel packing consultant and climate expert. Return only valid JSON.', cache_control: { type: 'ephemeral' } }],
         messages: [{ role: 'user', content: destPrompt }],
       }),
       client.messages.create({
         model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1600,
+        max_tokens: 2048,
         system: [{ type: 'text', text: 'You are a professional travel packing consultant. Return only valid JSON.', cache_control: { type: 'ephemeral' } }],
         messages: [{ role: 'user', content: travelerPrompt }],
       }),
     ]);
 
-    const destResult = JSON.parse(extractJSON(destMsg.content[0].text));
-    const travelersResult = JSON.parse(extractJSON(travelersMsg.content[0].text));
+    const destRaw = destMsg.content[0].text;
+    const travelersRaw = travelersMsg.content[0].text;
+    if (destMsg.stop_reason === 'max_tokens') {
+      console.error('Destination response truncated — increase destMaxTokens');
+      return res.status(500).json({ error: 'Packing guide generation timed out. Please try again.' });
+    }
+    const destResult = JSON.parse(extractJSON(destRaw));
+    const travelersResult = JSON.parse(extractJSON(travelersRaw));
 
     res.json({ ...destResult, ...travelersResult });
   } catch (err) {
